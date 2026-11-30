@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101c1b"><title>NIKKU VLOGZ – THE GAME</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"}}</script>
+</head>
+<body>
+<main id="game"><canvas id="world"></canvas>
+<div class="topbar"><div class="brand"><span class="brand-icon">NV</span><div><b>NIKKU VLOGZ</b><small>THE GAME <i>•</i> CHAPTER 01</small></div></div><div class="top-right"><span class="weather"><b id="weatherIcon">☀</b> <span id="weatherName">CLEAR</span></span><span class="clock" id="clock">16:42</span><button class="icon-btn" id="settingsBtn" title="Settings">☰</button></div></div>
+<div class="mission"><div class="mission-eyebrow"><span class="live-dot"></span> STORY MODE <span class="chapter">01 / 01</span></div><h2 id="missionTitle">A warm welcome</h2><p id="missionText">Meet your gang outside the arrivals terminal.</p><div class="progress"><span id="progressFill"></span></div></div>
+<div class="location"><span class="location-pin">⌖</span><div><b id="locationName">DELHI INTERNATIONAL AIRPORT</b><small id="locationSub">ARRIVALS · NEW DELHI</small></div></div>
+<div class="hud-bottom"><div class="controls-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>MOVE</span><kbd>E</kbd><span>INTERACT</span></div><div class="right-actions"><button class="round-action" id="vlogBtn"><span>◉</span><small>VLOG CAM</small></button><button class="round-action" id="mapBtn"><span>⌖</span><small>WORLD MAP</small></button></div></div>
+<div id="prompt" class="prompt hidden"><kbd>E</kbd><span id="promptText">Interact</span></div>
+<div id="dialogue" class="dialogue hidden"><div class="speaker"><span class="speaker-line"></span><b id="speakerName">NIKKU</b><small>VLOGGING NOW</small></div><p id="dialogueText"></p><button id="dialogueNext">CONTINUE <span>↗</span></button></div>
+<div class="toast" id="toast"></div>
+<div class="mobile-controls" id="mobileControls"><div class="dpad"><button data-key="w">▲</button><div><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div></div><div class="mobile-right"><button data-action="interact">E<br><small>ACT</small></button><button data-action="vlog">◉<small>VLOG</small></button></div></div>
+<div class="modal hidden" id="settings"><div class="modal-card"><button class="close" data-close>×</button><span class="eyebrow">GAME SETTINGS</span><h2>Make it your world.</h2><p>Chapter 01 · Delhi Airport Arrival</p><div class="setting-row"><div><b>Time of day</b><small>Switch between golden hour and night</small></div><button id="timeToggle" class="toggle">GOLDEN HOUR</button></div><div class="setting-row"><div><b>Weather</b><small>Cycle through clear, rain and clouds</small></div><button id="weatherToggle" class="toggle">CLEAR</button></div><div class="setting-row"><div><b>Save progress</b><small>Keep your story progress on this device</small></div><button id="saveBtn" class="toggle">SAVE GAME</button></div><div class="settings-footer">CREDITS: ALL MANAGEMENT BY PRANIKK</div></div></div>
+<div class="map-modal hidden" id="worldMap"><div class="map-card"><button class="close" data-close>×</button><span class="eyebrow">YOUR CITY</span><h2>Delhi, from here.</h2><div class="map-graphic"><div class="map-road"></div><div class="map-route"></div><div class="map-point airport-point"><i></i><b>DELHI AIRPORT</b><small>YOU ARE HERE</small></div><div class="map-point home-point"><i></i><b>NIKKU VLOGZ FULL HOUSE</b><small>CHACHA'S NEW GHAR · 18 KM</small></div><div class="map-point market-point"><i></i><b>LOCAL MARKET</b></div></div><p class="map-note">The city's a long way home. Good thing Sito's driving.</p></div></div>
+<div class="vlog-frame hidden" id="vlogFrame"><div class="rec"><i></i> REC</div><div class="rec-time">00:00:00</div><div class="vlog-corners"><i></i><i></i><i></i><i></i></div><div class="vlog-bottom"><span>● 4K <small>30 FPS</small></span><b>NIKKU VLOGZ</b><span>▣ 98%</span></div></div>
+<div class="fade" id="fade"></div>
+</main><script type="module" src="game.js"></script>
+</body></html>
