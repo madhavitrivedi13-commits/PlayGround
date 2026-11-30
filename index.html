@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#101513" />
+  <meta name="description" content="THE BHARAT — India's battle begins. A mobile-first battle royale field prototype." />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+  <title>THE BHARAT — India's battle begins</title>
+</head>
+<body>
+  <div id="app">
+    <canvas id="world" aria-label="3D Bharat Island game world"></canvas>
+    <div class="world-vignette"></div>
+
+    <section id="lobby" class="screen lobby-screen">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="The Bharat home"><span class="brand-mark">भ</span><span class="brand-copy"><strong>THE BHARAT</strong><small>INDIA'S BATTLE BEGINS</small></span></a>
+        <div class="top-actions">
+          <div class="player-chip"><span class="avatar">P</span><span><b>PRANIKK</b><small>LEVEL <i id="level">01</i></small></span><span class="chevron">⌄</span></div>
+          <button class="icon-button" id="settingsOpen" aria-label="Settings">⚙</button>
+        </div>
+      </header>
+
+      <aside class="side-nav">
+        <button class="nav-item active" data-panel="play"><span>◈</span>PLAY</button>
+        <button class="nav-item" data-panel="character"><span>♙</span>CHARACTER</button>
+        <button class="nav-item" data-panel="inventory"><span>▤</span>INVENTORY</button>
+        <button class="nav-item" data-panel="missions"><span>✦</span>MISSIONS <i class="nav-dot"></i></button>
+        <button class="nav-item" data-panel="friends"><span>♧</span>FRIENDS</button>
+        <button class="nav-item" data-panel="events"><span>◉</span>EVENTS</button>
+        <div class="nav-bottom"><span class="founder-mini">FOUNDER<br><b>PRANIKK</b></span><span class="build-tag">FIELD TEST · 0.1.0</span></div>
+      </aside>
+
+      <main class="lobby-content">
+        <div class="season-tag"><span class="pulse"></span> SEASON 01 <i>•</i> THE FIRST FRONTIER</div>
+        <div class="hero-copy">
+          <p class="eyebrow">WELCOME TO THE BATTLEGROUND</p>
+          <h1>THE<br><em>BHARAT</em></h1>
+          <p class="hero-sub">A new dawn. A hundred warriors.<br>Only one story left to tell.</p>
+          <div class="founder-credit">A FOUNDER <b>PRANIKK</b></div>
+        </div>
+        <div class="lobby-bottom">
+          <div class="mode-card">
+            <div class="mode-heading"><div><small>SELECT YOUR BATTLE</small><h2 id="selectedMode">CLASSIC · SOLO</h2></div><button id="modeChange" class="text-action">CHANGE <span>↗</span></button></div>
+            <div class="mode-meta"><span><i class="tiny-icon">⌖</i> BHARAT ISLAND</span><span><i class="tiny-icon">◷</i> ~18 MIN</span><span class="ping"><i></i> FIELD READY</span></div>
+          </div>
+          <button id="playButton" class="play-button"><span class="play-icon">▶</span><span><b>DEPLOY</b><small>ENTER THE BATTLE</small></span><span class="play-arrow">→</span></button>
+        </div>
+        <div class="side-caption">BHARAT ISLAND <span>•</span> WESTERN COAST</div>
+      </main>
+      <div class="lobby-right"><div class="lobby-stat"><span>ONLINE</span><b>FIELD TEST</b><small>Solo practice available</small></div><div class="region">REGION <b>ASIA · AUTO</b></div></div>
+    </section>
+
+    <section id="game" class="screen game-screen hidden" aria-label="Battlefield">
+      <div class="game-top"><button id="exitGame" class="glass-button">← <span>LOBBY</span></button><div class="match-title"><b>BHARAT ISLAND</b><small id="gameModeLabel">CLASSIC · SOLO</small></div><div class="match-count"><span class="live-dot"></span><span id="aliveCount">01</span><small>ALIVE</small></div></div>
+      <div class="game-info"><div class="zone-card"><small>SAFE ZONE</small><b id="zoneTimer">02:00</b><span>SHRINKING IN</span></div><div class="objective" id="objective">Find gear. Stay in the zone.</div><canvas id="minimap" width="156" height="156"></canvas></div>
+      <div class="crosshair"><i></i><b></b><i></i><strong></strong><i></i><b></b><i></i></div>
+      <div class="kill-feed" id="killFeed"></div>
+      <div class="game-bottom"><div class="status-panel"><div class="status-row"><span>VITALS</span><b id="healthText">100</b></div><div class="bar"><i id="healthBar"></i></div><div class="status-row ammo-row"><span>RANGER · AR</span><b><span id="ammo">30</span><small> / 120</small></b></div></div><div class="move-hint" id="moveHint">WASD / LEFT STICK <span>MOVE</span> &nbsp; · &nbsp; <kbd>SPACE</kbd> JUMP</div><div class="actions"><button id="reloadBtn" class="action-button">↻<small>RELOAD</small></button><button id="fireBtn" class="fire-button"><span>✦</span><small>FIRE</small></button></div></div>
+      <div class="mobile-controls"><div id="joystick" class="joystick"><div class="joy-ring"></div><div id="joyKnob" class="joy-knob"></div></div><div class="mobile-actions"><button id="jumpBtn" class="touch-action">↑<small>JUMP</small></button><button id="crouchBtn" class="touch-action">⌄<small>CROUCH</small></button></div></div>
+      <div id="toast" class="toast"></div>
+      <div id="pauseOverlay" class="pause-overlay hidden"><div class="pause-card"><div class="season-tag">FIELD PAUSED</div><h2>TAKE A BREATHER</h2><p>Your training run is saved locally.</p><button id="resumeBtn" class="gold-button">RESUME FIELD</button><button id="pauseExit" class="quiet-button">RETURN TO LOBBY</button></div></div>
+    </section>
+
+    <section id="modalLayer" class="modal-layer hidden"><div id="modalContent" class="modal-card"></div></section>
+    <div id="toastLobby" class="toast lobby-toast"></div>
+    <footer class="legal">© 2026 THE BHARAT <span>•</span> A FOUNDER PRANIKK</footer>
+  </div>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
