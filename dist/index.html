@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0b0c" />
+  <title>PRANIKK – The Indian Open World</title>
+  <meta name="description" content="PRANIKK – a single-player 3D Indian open-world adventure. A game by PRANIKK." />
+  <script type="module" crossorigin src="./assets/index-LVRtY1a1.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-CMh5xODU.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene"></canvas>
+    <div id="grain"></div>
+    <div id="vignette"></div>
+
+    <!-- Loading -->
+    <section id="loader" class="screen">
+      <div class="loader-inner">
+        <div class="loader-mark">पी</div>
+        <div class="loader-title">PRANIKK</div>
+        <div class="loader-sub">THE INDIAN OPEN WORLD</div>
+        <div class="loader-bar"><span id="loadFill"></span></div>
+        <div class="loader-status" id="loadStatus">Waking up Rajkot…</div>
+      </div>
+    </section>
+
+    <!-- Main menu -->
+    <section id="menu" class="screen hidden">
+      <div class="menu-shade"></div>
+      <header class="menu-header">
+        <div class="menu-brand"><span class="brand-dot"></span> PRANIKK <em>STUDIOS</em></div>
+        <div class="menu-meta">SINGLE-PLAYER &nbsp;•&nbsp; 4K READY &nbsp;•&nbsp; 60 FPS TARGET</div>
+      </header>
+      <div class="menu-main">
+        <div class="menu-kicker"><span></span> AN OPEN-WORLD ADVENTURE THROUGH INDIA <span></span></div>
+        <h1 class="menu-logo">PRANIKK</h1>
+        <div class="menu-sub">THE INDIAN OPEN WORLD</div>
+        <p class="menu-tag">One country. One man. One last run.<br/>From the courtyards of Rajkot to the silent waters of Kashmir.</p>
+        <div class="menu-actions">
+          <button id="btnStart" class="btn btn-gold"><span>START GAME</span><small>RAJKOT • 09:20</small></button>
+          <button id="btnContinue" class="btn btn-ghost disabled"><span>CONTINUE</span><small id="continueMeta">NO SAVE FOUND</small></button>
+          <div class="menu-row">
+            <button id="btnMenuMissions" class="btn btn-mini">MISSIONS</button>
+            <button id="btnMenuSettings" class="btn btn-mini">SETTINGS</button>
+            <button id="btnMenuCredits" class="btn btn-mini">CREDITS</button>
+          </div>
+        </div>
+      </div>
+      <footer class="menu-footer">
+        <div class="menu-credit">A GAME BY <strong>PRANIKK</strong></div>
+        <div class="menu-foot-right">FOUNDER: PRANIKK &nbsp;|&nbsp; FICTIONAL WORLD • ORIGINAL ASSETS</div>
+      </footer>
+      <div class="menu-location"><span class="pulse-dot"></span> RAJKOT, GUJARAT <b>22.3039° N, 70.8022° E</b></div>
+    </section>
+
+    <!-- HUD -->
+    <section id="hud" class="hidden">
+      <div class="hud-top-left">
+        <div class="player-card">
+          <div class="avatar">PT</div>
+          <div class="player-info">
+            <div class="player-name">PRANIKK TRIVEDI <span id="playerLevel">01</span></div>
+            <div class="bar health"><i id="healthFill" style="width:100%"></i></div>
+            <div class="bar stamina"><i id="staminaFill" style="width:100%"></i></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="money-card"><span class="rupee">₹</span><b id="moneyText">12,500</b><small id="xpText">0 XP</small></div>
+        <div class="world-card">
+          <div class="clock"><b id="clockText">09:20</b><span id="dayText">MON</span></div>
+          <div class="weather" id="weatherText">CLEAR · 31°C</div>
+        </div>
+      </div>
+
+      <div id="minimapWrap" class="minimap-wrap">
+        <canvas id="minimap" width="420" height="420"></canvas>
+        <div class="minimap-ring"></div>
+        <div class="minimap-n">N</div>
+        <div class="minimap-city" id="minimapCity">RAJKOT</div>
+      </div>
+
+      <div id="missionTrack" class="mission-track">
+        <div class="mt-head"><span id="mtChapter">CHAPTER I</span><b id="mtTitle">Rajkot Roots</b></div>
+        <div class="mt-objective"><span class="obj-dot"></span><span id="mtObjective">Meet Bhavesh bhai at Pranikk Garage</span></div>
+        <div class="mt-meta"><span id="mtDistance">0 m</span><span id="mtReward">₹ 1,500</span></div>
+      </div>
+
+      <div id="sideTrack" class="side-track hidden">
+        <span id="sideTitle">SIDE MISSION</span><b id="sideObjective"></b>
+      </div>
+
+      <div id="prompt" class="prompt hidden">
+        <span class="key">E</span><span id="promptText">Enter vehicle</span>
+      </div>
+
+      <div id="toastWrap" class="toast-wrap"></div>
+
+      <div id="locationBanner" class="location-banner hidden">
+        <div class="lb-state" id="lbState">GUJARAT</div>
+        <div class="lb-name" id="lbName">RAJKOT</div>
+        <div class="lb-line"></div>
+      </div>
+
+      <div id="speedo" class="speedo hidden">
+        <canvas id="speedoCanvas" width="260" height="260"></canvas>
+        <div class="speedo-num"><b id="speedVal">0</b><span>KM/H</span></div>
+        <div class="speedo-gear" id="gearVal">D</div>
+      </div>
+
+      <div class="hud-help">
+        <span><b>WASD</b> move</span><span><b>SHIFT</b> run</span><span><b>E</b> interact</span><span><b>M</b> map</span><span><b>ESC</b> pause</span>
+      </div>
+
+      <div class="hud-brand">PRANIKK <span>THE INDIAN OPEN WORLD</span></div>
+      <div class="hud-objective-ping"><span class="ping-arrow" id="pingArrow">▲</span><span id="pingText">MISSION</span></div>
+    </section>
+
+    <!-- Mobile controls -->
+    <section id="touchUI" class="hidden">
+      <div id="lookZone"></div>
+      <div id="joystick" class="joystick"><div class="joystick-knob" id="joystickKnob"></div></div>
+      <div class="touch-actions">
+        <button id="btnTouchRun" class="tbtn tbtn-small">RUN</button>
+        <button id="btnTouchJump" class="tbtn">JUMP</button>
+        <button id="btnTouchInteract" class="tbtn tbtn-gold">E</button>
+        <button id="btnTouchMap" class="tbtn tbtn-small">MAP</button>
+      </div>
+      <div id="driveUI" class="drive-ui hidden">
+        <button id="btnDriveLeft" class="pedal steer">◀</button>
+        <button id="btnDriveRight" class="pedal steer">▶</button>
+        <button id="btnDriveBrake" class="pedal brake">STOP</button>
+        <button id="btnDriveGas" class="pedal gas">GO</button>
+        <button id="btnDriveExit" class="tbtn tbtn-small drive-exit">EXIT</button>
+      </div>
+      <div class="touch-hint">DRAG TO LOOK · TAP E TO INTERACT</div>
+    </section>
+
+    <!-- Mission cinematic -->
+    <section id="cinematic" class="hidden">
+      <div class="cine-bar top"></div>
+      <div class="cine-bar bottom"></div>
+      <div class="cine-location"><span id="cineState">GUJARAT</span><b id="cinePlace">RAJKOT</b></div>
+      <div class="cine-content">
+        <div class="cine-chapter" id="cineChapter">CHAPTER I · RAJKOT ROOTS</div>
+        <h2 id="cineTitle">Ghar Wapsi</h2>
+        <div class="cine-rule"></div>
+        <div class="cine-line"><div class="cine-speaker" id="cineSpeaker">BHAVESH BHAI</div><p id="cineText">Pranikk, tera baap ne tere liye kuch chhoda hai.</p><div class="cine-en" id="cineEn">Pranikk, your father left something for you.</div></div>
+        <button id="cineNext" class="btn btn-gold btn-cine">CONTINUE <small>SPACE</small></button>
+        <button id="cineSkip" class="cine-skip">SKIP INTRO →</button>
+      </div>
+      <div class="cine-time" id="cineTime">09:20 · LIGHT BREEZE</div>
+    </section>
+
+    <!-- Modal shell -->
+    <section id="modal" class="modal hidden">
+      <div class="modal-backdrop"></div>
+      <div class="modal-card" id="modalCard">
+        <button id="modalClose" class="modal-close">✕</button>
+        <div id="modalBody"></div>
+      </div>
+    </section>
+
+    <!-- Map overlay -->
+    <section id="mapScreen" class="fullscreen hidden">
+      <div class="fs-head">
+        <div><div class="fs-kicker">ODISHA TO KASHMIR</div><h2>THE WORLD MAP</h2></div>
+        <div class="fs-head-actions">
+          <div class="map-legend"><span class="lg gold"></span>MISSION <span class="lg blue"></span>SAFEHOUSE <span class="lg pink"></span>SHOP</div>
+          <button id="mapClose" class="btn btn-mini">CLOSE <small>M</small></button>
+        </div>
+      </div>
+      <div class="map-layout">
+        <div class="map-canvas-wrap">
+          <canvas id="bigMap" width="1600" height="1100"></canvas>
+          <div id="mapTooltip" class="map-tooltip hidden"></div>
+          <div class="map-coords" id="mapCoords">22.3039° N · 70.8022° E</div>
+          <div class="map-zoom">SCROLL TO ZOOM · DRAG TO PAN</div>
+        </div>
+        <aside class="map-side">
+          <div class="side-tabs"><button class="tab active" data-tab="cities">CITIES</button><button class="tab" data-tab="properties">PROPERTY</button><button class="tab" data-tab="fleet">FLEET</button></div>
+          <div id="mapSideBody" class="map-side-body"></div>
+          <div class="map-side-foot">
+            <button id="btnFastTravel" class="btn btn-gold btn-block">FAST TRAVEL <small>₹ 500</small></button>
+            <button id="btnWaypoint" class="btn btn-ghost btn-block">CLEAR WAYPOINT</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Missions overlay -->
+    <section id="missionsScreen" class="fullscreen hidden">
+      <div class="fs-head">
+        <div><div class="fs-kicker">A 50-MISSION STORY</div><h2>MISSIONS</h2></div>
+        <div class="fs-head-actions"><div class="mission-progress"><b id="missionDoneCount">0</b> / 50 COMPLETE</div><button id="missionsClose" class="btn btn-mini">CLOSE <small>J</small></button></div>
+      </div>
+      <div class="missions-layout">
+        <div class="chapter-rail" id="chapterRail"></div>
+        <div class="mission-list" id="missionList"></div>
+        <aside class="mission-detail" id="missionDetail">
+          <div class="md-empty">SELECT A MISSION</div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Garage overlay -->
+    <section id="garageScreen" class="fullscreen hidden">
+      <div class="fs-head">
+        <div><div class="fs-kicker">PRANIKK GARAGE · RAJKOT</div><h2>GARAGE & CUSTOMIZATION</h2></div>
+        <div class="fs-head-actions"><div class="money-inline">₹ <b id="garageMoney">12,500</b></div><button id="garageClose" class="btn btn-mini">CLOSE</button></div>
+      </div>
+      <div class="garage-layout">
+        <div class="garage-stage">
+          <canvas id="garageCanvas" width="900" height="620"></canvas>
+          <div class="garage-badge">LIVE PREVIEW</div>
+          <div class="garage-vehicle-name" id="garageVehicleName">THE AMBASSADOR</div>
+        </div>
+        <aside class="garage-panel">
+          <div class="side-tabs"><button class="tab active" data-gtab="vehicle">VEHICLE</button><button class="tab" data-gtab="character">CHARACTER</button></div>
+          <div id="garageBody"></div>
+          <button id="garageApply" class="btn btn-gold btn-block">APPLY & SAVE</button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Pause overlay -->
+    <section id="pauseScreen" class="modal hidden">
+      <div class="modal-backdrop"></div>
+      <div class="pause-card">
+        <div class="pause-kicker">PAUSED</div>
+        <h2>PRANIKK</h2>
+        <div class="pause-loc" id="pauseLoc">RAJKOT · GUJARAT</div>
+        <div class="pause-actions">
+          <button id="pauseResume" class="btn btn-gold">RESUME</button>
+          <button id="pauseMissions" class="btn btn-ghost">MISSION LOG</button>
+          <button id="pauseGarage" class="btn btn-ghost">GARAGE</button>
+          <button id="pauseMap" class="btn btn-ghost">WORLD MAP</button>
+          <button id="pauseSettings" class="btn btn-ghost">SETTINGS</button>
+          <button id="pauseSave" class="btn btn-ghost">SAVE GAME</button>
+          <button id="pauseMenu" class="btn btn-ghost">QUIT TO MENU</button>
+        </div>
+        <div class="pause-foot">A GAME BY PRANIKK · AUTOSAVE ENABLED</div>
+      </div>
+    </section>
+
+    <!-- Settings -->
+    <section id="settingsScreen" class="modal hidden">
+      <div class="modal-backdrop"></div>
+      <div class="settings-card">
+        <div class="fs-head"><div><div class="fs-kicker">PRANIKK STUDIOS</div><h2>SETTINGS</h2></div><button id="settingsClose" class="btn btn-mini">CLOSE</button></div>
+        <div class="settings-grid">
+          <label class="setting">GRAPHICS<select id="setQuality"><option value="low">LOW · BATTERY</option><option value="medium" selected>MEDIUM · BALANCED</option><option value="high">HIGH · 4K READY</option><option value="ultra">ULTRA · CINEMATIC</option></select></label>
+          <label class="setting">TIME OF DAY<input id="setTime" type="range" min="5" max="23" step="0.1" value="9.3"></label>
+          <label class="setting">WEATHER<select id="setWeather"><option value="clear">CLEAR</option><option value="rain">MONSOON RAIN</option><option value="fog">MORNING FOG</option><option value="clouds">OVERCAST</option></select></label>
+          <label class="setting">CAMERA SENSITIVITY<input id="setSens" type="range" min="0.4" max="2" step="0.1" value="1"></label>
+          <label class="setting">DIALOGUE<select id="setLang"><option value="both">HINDI + GUJARATI</option><option value="hi">HINDI</option><option value="gu">GUJARATI</option><option value="en">ENGLISH</option></select></label>
+          <label class="setting">SHOW FPS<select id="setFps"><option value="0">OFF</option><option value="1">ON</option></select></label>
+        </div>
+        <div class="settings-note">PROTOTYPE BUILD · ORIGINAL ASSETS · SCALABLE GRAPHICS · ANDROID TOUCH READY</div>
+        <div class="quality-meter"><span>PERFORMANCE</span><div class="qbar"><i id="qualityBar" style="width:58%"></i></div><span id="qualityLabel">BALANCED</span></div>
+      </div>
+    </section>
+
+    <!-- Mission complete -->
+    <section id="completeScreen" class="hidden">
+      <div class="complete-card">
+        <div class="complete-kicker">MISSION COMPLETE</div>
+        <h2 id="completeTitle">GHAR WAPSI</h2>
+        <div class="complete-rule"></div>
+        <div class="complete-lines">
+          <div><span>REWARD</span><b id="completeReward">₹ 1,500</b></div>
+          <div><span>EXPERIENCE</span><b id="completeXp">+250 XP</b></div>
+          <div><span>STORY</span><b id="completeStory">CHAPTER I · 1 / 8</b></div>
+        </div>
+        <p id="completeFlavor">The old garage still smells of engine oil and your father's beedis.</p>
+        <button id="completeNext" class="btn btn-gold">CONTINUE</button>
+      </div>
+    </section>
+
+    <section id="creditsScreen" class="modal hidden">
+      <div class="modal-backdrop"></div>
+      <div class="credits-card">
+        <div class="credits-logo">PRANIKK</div>
+        <div class="credits-sub">THE INDIAN OPEN WORLD</div>
+        <div class="credits-rule"></div>
+        <p><b>A GAME BY PRANIKK</b></p>
+        <p>Founder &amp; Creative Director · Pranikk</p>
+        <p>Original story, characters, vehicles and world. All locations are fictionalised interpretations.</p>
+        <p class="credits-small">Built as a playable 3D prototype · Three.js · WebGL2<br/>Rajkot · Ahmedabad · Kutch · Mumbai · Gurugram · Bahadurgarh · Delhi<br/>Goa · Kashmir · Bhopal · Jaipur · Mount Abu · Kerala</p>
+        <button id="creditsClose" class="btn btn-gold">BACK</button>
+      </div>
+    </section>
+
+    <div id="fpsCounter" class="fps-counter hidden">-- FPS</div>
+    <div id="debugHint" class="debug-hint hidden"></div>
+  </div>
+</body>
+</html>
