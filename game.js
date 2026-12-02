@@ -3,19 +3,32 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.m
 const $ = (s) => document.querySelector(s);
 const world = $('#world');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9bb7ae);
-scene.fog = new THREE.FogExp2(0x9bb7ae, 0.0065);
-const camera = new THREE.PerspectiveCamera(56, innerWidth / innerHeight, 0.1, 380);
+const skyCanvas = document.createElement('canvas');
+skyCanvas.width = 1024; skyCanvas.height = 512;
+const skyCtx = skyCanvas.getContext('2d');
+const skyGradient = skyCtx.createLinearGradient(0, 0, 0, skyCanvas.height);
+skyGradient.addColorStop(0, '#537f9a'); skyGradient.addColorStop(.48, '#a9c5c6'); skyGradient.addColorStop(.78, '#e3c9a0'); skyGradient.addColorStop(1, '#e9d8b8');
+skyCtx.fillStyle = skyGradient; skyCtx.fillRect(0, 0, skyCanvas.width, skyCanvas.height);
+for (let i = 0; i < 95; i++) {
+  const x = (i * 197 + 31) % skyCanvas.width, y = 110 + (i * 83) % 165;
+  const cloud = skyCtx.createRadialGradient(x, y, 2, x, y, 25 + (i % 5) * 11);
+  cloud.addColorStop(0, 'rgba(255,250,235,.16)'); cloud.addColorStop(1, 'rgba(255,250,235,0)');
+  skyCtx.fillStyle = cloud; skyCtx.fillRect(x - 70, y - 45, 140, 90);
+}
+const sky = new THREE.CanvasTexture(skyCanvas); sky.mapping = THREE.EquirectangularReflectionMapping; sky.colorSpace = THREE.SRGBColorSpace;
+scene.background = sky; scene.environment = sky;
+scene.fog = new THREE.FogExp2(0xb7c9c4, 0.0048);
+const camera = new THREE.PerspectiveCamera(56, innerWidth / innerHeight, 0.1, 420);
 const renderer = new THREE.WebGLRenderer({ canvas: world, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.65));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = false;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.18;
+renderer.toneMappingExposure = 1.08;
 
-scene.add(new THREE.HemisphereLight(0xd8ebdf, 0x4a553c, 2.0));
+scene.add(new THREE.HemisphereLight(0xd8ebdf, 0x4a553c, 1.65));
 const sun = new THREE.DirectionalLight(0xffe6b7, 3.25);
 sun.position.set(-42, 75, 35); sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024); sun.shadow.camera.left = -80; sun.shadow.camera.right = 80; sun.shadow.camera.top = 80; sun.shadow.camera.bottom = -80; sun.shadow.bias = -0.0004;
@@ -28,6 +41,12 @@ const mats = {
   trunk: mat(0x594532), leaf1: mat(0x426644), leaf2: mat(0x5c8050), roof: mat(0x875b40), wall: mat(0xc9b58e), wall2: mat(0xd8c9a7), concrete: mat(0x817e70), stone: mat(0x777b6d), window: new THREE.MeshStandardMaterial({color:0x33505a, roughness:.35, metalness:.25}), gold: mat(0xe4b958,.65), red: mat(0x9c4635), skin: mat(0xb8754e), cloth: mat(0x35463c), pants: mat(0x252f2c), black: mat(0x17201c), metal: mat(0x58615a,.45,.65), crate: mat(0x927448)
 };
 const boxGeo = new THREE.BoxGeometry(1,1,1);
+const characterGear = {
+  vest: mat(0x465448,.92), vestDark: mat(0x303a33,.96), straps: mat(0x6d684d,.88),
+  boot: mat(0x282722,.94), glove: mat(0x3e463d,.95), helmet: new THREE.MeshStandardMaterial({color:0x566149,roughness:.78}),
+  lens: new THREE.MeshStandardMaterial({color:0x18272a,roughness:.2,metalness:.18}),
+  skinShadow: mat(0x89583e,.96)
+};
 function addMesh(geo, material, pos, scale, parent=scene, cast=true, receive=true) {
   const mesh = new THREE.Mesh(geo, material); mesh.position.set(...pos); if (scale) mesh.scale.set(...scale); mesh.castShadow=cast; mesh.receiveShadow=receive; parent.add(mesh); return mesh;
 }
@@ -35,20 +54,31 @@ function seeded(seed=44){return()=>{seed=(seed*1664525+1013904223)>>>0;return se
 const rand=seeded(708);
 const groundHeight=(x,z)=>Math.max(0,Math.pow(Math.max(0,1-Math.hypot(x+20,z+20)/90),2)*15+Math.pow(Math.max(0,1-Math.hypot(x-51,z-46)/45),2)*8+Math.sin(x*.09)*Math.cos(z*.08)*.55);
 
-// A walkable, low-poly coastal training island generated entirely from geometry.
-const N=92, extent=180, verts=[], cols=[], indices=[];
+// A walkable coastal training island with a subtle procedural ground albedo/bump detail.
+const terrainCanvas = document.createElement('canvas'); terrainCanvas.width = 512; terrainCanvas.height = 512;
+const terrainCtx = terrainCanvas.getContext('2d'), terrainPixels = terrainCtx.createImageData(512, 512);
+for (let i = 0; i < terrainPixels.data.length; i += 4) {
+  const n = 218 + Math.floor(rand() * 37);
+  terrainPixels.data[i] = n * .94; terrainPixels.data[i + 1] = n; terrainPixels.data[i + 2] = n * .88; terrainPixels.data[i + 3] = 255;
+}
+terrainCtx.putImageData(terrainPixels, 0, 0);
+const terrainTexture = new THREE.CanvasTexture(terrainCanvas);
+terrainTexture.colorSpace = THREE.SRGBColorSpace;
+terrainTexture.wrapS = terrainTexture.wrapT = THREE.RepeatWrapping;
+terrainTexture.repeat.set(14, 14); terrainTexture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+const N=92, extent=180, verts=[], cols=[], uvs=[], indices=[];
 const grassColors=[new THREE.Color(0x789165),new THREE.Color(0x6d885b),new THREE.Color(0x82966a),new THREE.Color(0x637e55)];
 for(let iz=0;iz<=N;iz++) for(let ix=0;ix<=N;ix++){
   const x=(ix/N-.5)*extent,z=(iz/N-.5)*extent;
   const ridge=Math.max(0,1-Math.hypot(x+20,z+20)/90);
   const hill=Math.max(0,1-Math.hypot(x-51,z-46)/45);
   const y=Math.max(0,ridge*ridge*15+hill*hill*8+Math.sin(x*.09)*Math.cos(z*.08)*.55);
-  verts.push(x,y,z);
+  verts.push(x,y,z); uvs.push(ix/N*14, iz/N*14);
   const c=grassColors[Math.floor(rand()*grassColors.length)].clone().lerp(new THREE.Color(0x5b734c),Math.min(y/35,.45)); cols.push(c.r,c.g,c.b);
   if(ix<N&&iz<N){const a=iz*(N+1)+ix,b=a+1,c=a+N+1,d=c+1;indices.push(a,c,b,b,c,d)}
 }
-const terrainGeo=new THREE.BufferGeometry();terrainGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));terrainGeo.setIndex(indices);terrainGeo.computeVertexNormals();
-const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));terrain.receiveShadow=true;scene.add(terrain);
+const terrainGeo=new THREE.BufferGeometry();terrainGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));terrainGeo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));terrainGeo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));terrainGeo.setIndex(indices);terrainGeo.computeVertexNormals();
+const terrain=new THREE.Mesh(terrainGeo,new THREE.MeshStandardMaterial({vertexColors:true,map:terrainTexture,roughness:.96,bumpMap:terrainTexture,bumpScale:.11}));terrain.receiveShadow=true;scene.add(terrain);
 const sea=addMesh(new THREE.PlaneGeometry(900,900),mats.water,[0,-1.7,0],null);sea.rotation.x=-Math.PI/2;sea.receiveShadow=false;
 // Coastline shelf, river and village roads.
 const roadMat=mats.road;
@@ -96,6 +126,56 @@ function makeBuilding(x,z,w,d,h,kind='village'){
 // Warehouse containers and fuel tanks.
 for(let i=0;i<5;i++){const c=addMesh(new THREE.BoxGeometry(7,2.4,2.5),i%2?mats.red:mats.metal,[48+i*4,.0,-53]);c.position.y=1.2;c.rotation.y=i%2?.06:0;}
 for(let x of [51,61,71]){addMesh(new THREE.CylinderGeometry(3,3,6,12),mat(0x9a9b88),[x,3,-47]);addMesh(new THREE.CylinderGeometry(3.1,3.1,.3,12),mats.metal,[x,6.1,-47]);}
+
+// Detailed, static 3D field vehicles. Clearcoat paint and the sky environment add broad reflections.
+const vehicleGlass = new THREE.MeshPhysicalMaterial({color:0x263e48,roughness:.22,metalness:.18,clearcoat:.65,clearcoatRoughness:.16});
+const rubber = new THREE.MeshStandardMaterial({color:0x171a18,roughness:.88});
+const alloy = new THREE.MeshStandardMaterial({color:0x9ca49e,metalness:.82,roughness:.28});
+const vehicleTrim = new THREE.MeshStandardMaterial({color:0x252b29,metalness:.35,roughness:.52});
+function makeVehicle(x,z,color,rotation=0){
+  const g=new THREE.Group();g.position.set(x,groundHeight(x,z)+.04,z);g.rotation.y=rotation;scene.add(g);
+  const paint=new THREE.MeshPhysicalMaterial({color,metalness:.72,roughness:.27,clearcoat:.88,clearcoatRoughness:.2,envMapIntensity:1.35});
+  const lamp=new THREE.MeshStandardMaterial({color:0xffe6aa,emissive:0x8c5c22,emissiveIntensity:.35,roughness:.25});
+  const tail=new THREE.MeshStandardMaterial({color:0x9d2519,emissive:0x5e100b,emissiveIntensity:.4,roughness:.3});
+  addMesh(new THREE.BoxGeometry(4.15,.62,1.82),paint,[0,.78,0],null,g);
+  addMesh(new THREE.BoxGeometry(1.78,.28,1.2),paint,[0,1.13,-1.03],null,g);
+  addMesh(new THREE.BoxGeometry(1.8,.42,1.05),paint,[0,1.13,1.18],null,g);
+  addMesh(new THREE.BoxGeometry(1.58,.82,1.78),paint,[0,1.57,.05],null,g);
+  addMesh(new THREE.BoxGeometry(1.6,.12,1.9),paint,[0,2.01,.04],null,g);
+  // Windscreens and side windows sit above the door line, with a dark cabin beneath.
+  const frontGlass=addMesh(new THREE.BoxGeometry(1.48,.67,.055),vehicleGlass,[0,1.62,-.82],null,g,false);frontGlass.rotation.x=.38;
+  const rearGlass=addMesh(new THREE.BoxGeometry(1.48,.62,.055),vehicleGlass,[0,1.61,.91],null,g,false);rearGlass.rotation.x=-.38;
+  for(const side of [-1,1]){
+    addMesh(new THREE.BoxGeometry(.045,.57,.72),vehicleGlass,[side*.79,1.62,-.48],null,g,false);
+    addMesh(new THREE.BoxGeometry(.045,.57,.72),vehicleGlass,[side*.79,1.62,.45],null,g,false);
+    addMesh(new THREE.BoxGeometry(.08,.14,.12),vehicleTrim,[side*.91,1.49,-.58],null,g);
+    addMesh(new THREE.BoxGeometry(.14,.08,.28),paint,[side*.96,1.48,-.64],null,g);
+    for(const zDoor of [-.42,.48])addMesh(new THREE.BoxGeometry(.12,.035,.23),alloy,[side*.925,1.24,zDoor],null,g,false);
+    addMesh(new THREE.BoxGeometry(.07,.1,1.65),vehicleTrim,[side*.92,.66,.05],null,g);
+  }
+  addMesh(new THREE.BoxGeometry(.8,.3,.04),vehicleTrim,[0,1.15,-1.95],null,g,false);
+  addMesh(new THREE.BoxGeometry(1.9,.18,.12),vehicleTrim,[0,.61,-2.02],null,g);
+  addMesh(new THREE.BoxGeometry(1.9,.17,.12),vehicleTrim,[0,.61,2.02],null,g);
+  for(const side of [-1,1]){
+    addMesh(new THREE.BoxGeometry(.38,.2,.08),lamp,[side*.66,.98,-1.96],null,g,false);
+    addMesh(new THREE.BoxGeometry(.34,.22,.07),tail,[side*.68,1.03,1.96],null,g,false);
+  }
+  const wheelGeo=new THREE.CylinderGeometry(.43,.43,.28,20,1),hubGeo=new THREE.CylinderGeometry(.25,.25,.3,16,1);
+  for(const side of [-1,1])for(const axle of [-1,1]){
+    const wheel=addMesh(wheelGeo,rubber,[side*.98,.56,axle*1.35],null,g);wheel.rotation.z=Math.PI/2;
+    const hub=addMesh(hubGeo,alloy,[side*1.13,.56,axle*1.35],null,g);hub.rotation.z=Math.PI/2;
+    const cap=addMesh(new THREE.CylinderGeometry(.08,.08,.31,12),vehicleTrim,[side*1.14,.56,axle*1.35],null,g,false);cap.rotation.z=Math.PI/2;
+  }
+  // Roof rails, wipers, and an aerial break up the body silhouette at close range.
+  for(const side of [-1,1])addMesh(new THREE.BoxGeometry(.055,.1,1.48),alloy,[side*.57,2.1,.04],null,g,false);
+  for(const side of [-1,1]){const wiper=addMesh(new THREE.BoxGeometry(.55,.025,.035),vehicleTrim,[side*.34,1.99,-.75],null,g,false);wiper.rotation.y=side*.16;}
+  addMesh(new THREE.CylinderGeometry(.025,.025,.45,8),vehicleTrim,[.55,2.27,.62],null,g,false).rotation.z=-.12;
+  return g;
+}
+makeVehicle(25,11,0x596c51,-.08);
+makeVehicle(-45,2,0xb47c3d,.22);
+makeVehicle(58,-49,0x7d3028,Math.PI/2);
+
 // Tree groves avoid roads and town centers.
 for(let i=0;i<125;i++){let x=rand()*164-82,z=rand()*164-82;const nearTown=(x>-10&&x<31&&z>8&&z<46)||(x<-48&&z<-10)||(x>44&&z<-17&&z>-48);if(!nearTown&&Math.abs(x+38)>8&&Math.hypot(x-2,z-2)>13&&rand()>.22)makeTree(x,z,.65+rand()*.65);}
 // A few rock groups on the ridge.
@@ -110,13 +190,38 @@ function makeCharacter(){
  addMesh(new THREE.SphereGeometry(.37,12,10),mats.skin,[0,2.52,0],null,g);
  addMesh(new THREE.CylinderGeometry(.39,.42,.18,12),mats.gold,[0,2.88,0],null,g);
  addMesh(new THREE.BoxGeometry(.88,.16,.48),mats.cloth,[0,2.76,0],null,g);
- const armGeo=new THREE.CapsuleGeometry(.14,.55,3,6),legGeo=new THREE.CapsuleGeometry(.18,.58,3,6);
+ const armGeo=new THREE.CapsuleGeometry(.14,.55,4,8),legGeo=new THREE.CapsuleGeometry(.18,.58,4,8);
  for(const side of [-1,1]){
    const arm=addMesh(armGeo,mats.cloth,[side*.53,1.68,-.08],null,g);arm.rotation.z=side*-.22;
-   const hand=addMesh(new THREE.SphereGeometry(.15,8,6),mats.skin,[side*.57,1.32,-.15],null,g);
+   addMesh(new THREE.SphereGeometry(.2,10,8),characterGear.vest,[side*.51,1.9,-.08],[1,.78,1],g);
+    addMesh(new THREE.SphereGeometry(.145,10,8),characterGear.glove,[side*.57,1.32,-.15],null,g);
    const leg=addMesh(legGeo,mats.pants,[side*.23,.66,0],null,g);leg.rotation.x=-.03;
+    addMesh(new THREE.BoxGeometry(.32,.23,.13),characterGear.vestDark,[side*.23,.63,-.18],null,g);
+    addMesh(new THREE.BoxGeometry(.39,.2,.56),characterGear.boot,[side*.23,.18,-.12],null,g);
+    addMesh(new THREE.BoxGeometry(.4,.055,.55),characterGear.vestDark,[side*.23,.09,-.12],null,g,false);
  }
- // compact rifle silhouette carried across the chest
+ // Plate carrier, webbing, radio pack, and utility pouches.
+  addMesh(new THREE.BoxGeometry(.69,.66,.2),characterGear.vest,[0,1.69,-.27],null,g);
+  addMesh(new THREE.BoxGeometry(.61,.12,.22),characterGear.vestDark,[0,1.96,-.28],null,g);
+  for(const side of [-1,1]){
+    addMesh(new THREE.BoxGeometry(.12,.65,.1),characterGear.straps,[side*.27,1.7,-.39],null,g,false);
+    addMesh(new THREE.BoxGeometry(.22,.25,.16),characterGear.vestDark,[side*.2,1.48,-.4],null,g);
+    addMesh(new THREE.BoxGeometry(.16,.18,.17),characterGear.straps,[side*.31,1.55,-.39],null,g,false);
+  }
+  addMesh(new THREE.BoxGeometry(.56,.65,.25),characterGear.vestDark,[0,1.68,.29],null,g);
+  addMesh(new THREE.BoxGeometry(.6,.11,.29),characterGear.straps,[0,1.99,.29],null,g);
+  // Helmet shell, chin strap, and simple face details face -Z.
+  addMesh(new THREE.SphereGeometry(.38,16,12),characterGear.helmet,[0,2.96,0],[1,.68,1.05],g);
+  addMesh(new THREE.BoxGeometry(.78,.08,.82),characterGear.helmet,[0,2.83,-.015],null,g);
+  addMesh(new THREE.BoxGeometry(.055,.31,.055),characterGear.straps,[.28,2.68,-.2],null,g,false);
+  addMesh(new THREE.BoxGeometry(.055,.31,.055),characterGear.straps,[-.28,2.68,-.2],null,g,false);
+  for(const side of [-1,1]){
+    addMesh(new THREE.SphereGeometry(.047,8,6),characterGear.lens,[side*.125,2.56,-.328],null,g,false);
+    addMesh(new THREE.BoxGeometry(.12,.035,.035),characterGear.skinShadow,[side*.125,2.63,-.326],null,g,false);
+  }
+  addMesh(new THREE.BoxGeometry(.08,.13,.09),mats.skin,[0,2.43,-.34],null,g,false);
+  addMesh(new THREE.BoxGeometry(.3,.07,.07),characterGear.vestDark,[0,2.34,-.32],null,g,false);
+  // compact rifle silhouette carried across the chest
  const rifle=addMesh(new THREE.BoxGeometry(.13,.14,1.35),mats.metal,[.26,1.72,-.52],null,g);rifle.rotation.x=-.05;
  addMesh(new THREE.BoxGeometry(.2,.25,.24),mats.black,[.27,1.56,-.39],null,g);
  return g;
