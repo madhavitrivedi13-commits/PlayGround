@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0c0d12">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>INDIAN MAFIA SIMULATOR — विकासपुर</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c0d12'/%3E%3Cpath d='M12 46L26 18h12l14 28h-9l-3-7H24l-3 7zm15-14h10l-5-11z' fill='%23ffb347'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <canvas id="game-canvas" tabindex="0" aria-label="Indian Mafia Simulator 3D game"></canvas>
+
+  <!-- ============================ HUD ============================ -->
+  <div id="hud">
+    <div id="hud-left">
+      <div class="status-card">
+        <div class="status-row">
+          <span class="district hi" id="district-name">विकासपुर शहर</span>
+          <span class="clock"><span class="weather-icon" id="weather-icon">☀</span><span id="clock">16:30</span></span>
+        </div>
+        <div class="status-row">
+          <span class="cash" id="cash">₹ 2,500</span>
+          <span class="status-sub" id="weather-text">Saaf mausam</span>
+        </div>
+        <div class="health-bar good" id="health-bar"><i id="health-fill"></i></div>
+      </div>
+      <div class="mission-card" id="mission-card">
+        <div class="mission-kicker">मिशन 01 · <span>MAIN STORY</span></div>
+        <div class="mission-title hi" id="mission-title">पापा का कातिल</div>
+        <div class="mission-obj hi" id="mission-obj">सरदार मोटर्स पहुँचो<small id="mission-obj-en">Reach Sardar Motors</small></div>
+        <div class="mission-dist" id="mission-dist">—</div>
+      </div>
+    </div>
+
+    <div id="hud-right">
+      <button id="btn-menu" aria-label="Menu" title="Menu (Esc)">☰</button>
+      <div id="minimap-wrap" role="button" aria-label="Open map" title="Open map (M)">
+        <canvas id="minimap" width="320" height="320"></canvas>
+        <div class="minimap-n">N</div>
+      </div>
+    </div>
+
+    <div id="speedo" class="hidden">
+      <div class="sp-num"><span id="speed-num">0</span><small>KM/H</small></div>
+      <div class="sp-name hi" id="speed-name">सरदार जीप</div>
+      <div class="sp-sub" id="speed-sub">GEAR D · CITY ROAD</div>
+      <div class="sp-bar"><i id="speed-fill"></i></div>
+    </div>
+
+    <div id="prompt"><b id="prompt-key">E</b><span id="prompt-text"></span></div>
+    <div id="toasts"></div>
+    <div id="controls-hint">
+      <span><b>WASD</b> चलो / गाड़ी</span>
+      <span><b>E</b> Action</span>
+      <span><b>F</b> मुक्का</span>
+      <span><b>Space</b> कूदो / ब्रेक</span>
+      <span><b>R</b> हॉर्न</span>
+      <span><b>Shift</b> दौड़ो</span>
+      <span><b>M</b> नक्शा</span>
+      <span><b>Esc</b> मेनू</span>
+    </div>
+  </div>
+  <div id="fps" class="hidden">-- fps</div>
+  <div id="splash"><div class="splash-card"><div class="k" id="splash-k">MISSION COMPLETE</div><h2 id="splash-title">पापा का कातिल</h2><p class="hi" id="splash-sub">विकासपुर अब तुम्हारा है</p></div></div>
+
+  <!-- ======================= TOUCH CONTROLS ======================= -->
+  <div id="touch-controls">
+    <div class="joy-base" id="joy-base" aria-label="Movement joystick">
+      <div class="joy-knob" id="joy-knob"></div>
+      <div class="joy-label">Move / Drive</div>
+    </div>
+    <div class="btn-cluster">
+      <button class="tbtn btn-attack foot-only" id="btn-attack" aria-label="Attack">MUKKA<small>हमला</small></button>
+      <button class="tbtn btn-interact foot-only" id="btn-interact" aria-label="Interact">USE<small id="btn-interact-hi">क्रिया</small></button>
+      <button class="tbtn btn-jump foot-only" id="btn-jump" aria-label="Jump">JUMP<small>कूदो</small></button>
+      <button class="tbtn btn-brake drive-only" id="btn-brake" aria-label="Brake">BRAKE<small>ब्रेक</small></button>
+      <button class="tbtn btn-exit drive-only" id="btn-exit" aria-label="Exit vehicle">EXIT<small>उतरो</small></button>
+      <button class="tbtn btn-horn drive-only" id="btn-horn" aria-label="Horn">HORN<small>हॉर्न</small></button>
+    </div>
+  </div>
+
+  <!-- ========================= TITLE SCREEN ========================= -->
+  <div id="title-screen">
+    <div class="title-inner">
+      <div class="title-badge"><i></i> PlayCanvas · 100 km² Open World</div>
+      <h1>INDIAN <em>MAFIA</em> SIMULATOR</h1>
+      <div class="title-hindi">इंडियन माफिया सिम्युलेटर — विकासपुर</div>
+      <div class="title-sub">तेज़ रफ़्तार, गलियों की सियासत और एक बाप का अधूरा बदला। गाड़ी निकालो, शहर घूमो और “पापा का कातिल” की पड़ताल शुरू करो।</div>
+      <div class="title-chips">
+        <span class="chip">🚗 9 शैलियों की गाड़ियाँ</span>
+        <span class="chip">🌆 शहर · गाँव · खेत · गोदाम</span>
+        <span class="chip">🌦 दिन-रात और मौसम</span>
+        <span class="chip">📱 टच कंट्रोल</span>
+      </div>
+      <div class="title-load">
+        <span id="load-label">दुनिया बन रही है… LOADING</span>
+        <div class="load-bar"><i id="load-fill"></i></div>
+      </div>
+      <div class="title-actions">
+        <button id="btn-start" class="btn-primary" disabled>START GAME</button>
+        <button id="btn-title-new" class="btn-secondary hidden">NEW GAME</button>
+      </div>
+      <div class="title-foot">
+        <span><b>Desktop:</b> WASD · Mouse drag look · E action · F punch · Space jump/brake · R horn</span>
+        <span><b>Mobile:</b> Left joystick · Right buttons · Drag screen to look</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================== OVERLAYS ========================== -->
+  <div id="dialogue" class="overlay hidden">
+    <div class="dlg-box">
+      <div class="dlg-speaker hi" id="dlg-speaker">सरदार</div>
+      <div class="dlg-text hi" id="dlg-text"></div>
+      <div class="dlg-en" id="dlg-en"></div>
+      <div class="dlg-foot">
+        <span class="dlg-count" id="dlg-count">1 / 3</span>
+        <button class="dlg-next hi" id="dlg-next">आगे बढ़ो ›</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pause-menu" class="overlay hidden">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h3><small>GAME PAUSED</small>रुको ज़रा…</h3>
+        <button class="x-btn" data-close="pause-menu" aria-label="Resume">✕</button>
+      </div>
+      <div class="sheet-note hi" id="pause-note">विकासपुर तुम्हारा इंतज़ार कर रहा है।</div>
+      <div class="menu-list">
+        <button class="menu-btn primary hi" id="pm-resume">खेल जारी रखो <small>RESUME</small></button>
+        <button class="menu-btn hi" id="pm-save">गेम सेव करो <small id="pm-save-note">SAVE</small></button>
+        <button class="menu-btn hi" id="pm-load">सेव लोड करो <small>LOAD</small></button>
+        <button class="menu-btn hi" id="pm-map">पूरा नक्शा <small>MAP · M</small></button>
+        <button class="menu-btn hi" id="pm-log">मिशन लॉग <small>MISSION LOG</small></button>
+        <button class="menu-btn hi" id="pm-settings">सेटिंग्स <small>SETTINGS</small></button>
+        <button class="menu-btn danger hi" id="pm-new">नया खेल शुरू करो <small>NEW GAME</small></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="settings-panel" class="overlay hidden">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h3><small>SETTINGS</small>सेटिंग्स</h3>
+        <button class="x-btn" data-close="settings-panel" aria-label="Close">✕</button>
+      </div>
+      <div class="section-label">Graphics · ग्राफ़िक्स</div>
+      <div class="opt-row">
+        <div>Graphics Quality<small>Low = smooth mobile · High = full city view</small></div>
+        <div class="seg" id="opt-quality">
+          <button data-q="low">LOW</button>
+          <button data-q="medium">MED</button>
+          <button data-q="high">HIGH</button>
+        </div>
+      </div>
+      <div class="opt-row">
+        <div>Dynamic Resolution<small>Auto adjusts sharpness to hold frame rate</small></div>
+        <button class="switch" id="opt-dynres" aria-label="Toggle dynamic resolution"></button>
+      </div>
+      <div class="opt-row">
+        <div>Show FPS<small>Performance counter</small></div>
+        <button class="switch" id="opt-fps" aria-label="Toggle FPS counter"></button>
+      </div>
+      <div class="quality-note" id="quality-note">Medium · chunk radius 2 · pixel scale 0.85</div>
+
+      <div class="section-label">Audio & Controls · आवाज़ और कंट्रोल</div>
+      <div class="opt-row">
+        <div>Sound<small>Horn, punches, pickups, UI</small></div>
+        <button class="switch" id="opt-sound" aria-label="Toggle sound"></button>
+      </div>
+      <div class="opt-row">
+        <div>Look Sensitivity<small id="sens-val">1.0×</small></div>
+        <input type="range" id="opt-sens" min="0.4" max="2" step="0.1" value="1">
+      </div>
+      <div class="section-label">Controls Help</div>
+      <div class="sheet-note" style="margin-bottom:0">Desktop: WASD / arrows move · drag mouse to look · E interact · F attack · Space jump / brake · R horn · Shift sprint · M map · Esc pause. Mobile: left joystick move/drive · drag anywhere on the scene to look · buttons for action, jump, brake, horn and exit.</div>
+    </div>
+  </div>
+
+  <div id="mission-log" class="overlay hidden">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h3><small>MISSION LOG</small>पापा का कातिल</h3>
+        <button class="x-btn" data-close="mission-log" aria-label="Close">✕</button>
+      </div>
+      <div class="sheet-note hi" id="log-summary">पापा की मौत एक हादसा नहीं थी। सरदार मोटर्स से लेकर काली सेना के गोदाम तक — सच का पीछा करो।</div>
+      <div id="log-steps"></div>
+      <div class="section-label">Rewards · इनाम</div>
+      <div class="sheet-note hi" style="margin-bottom:0" id="log-reward">मिशन पूरा करने पर: ₹50,000 इनाम और गैराज में ताला खुला ‘काली कूपे’।</div>
+    </div>
+  </div>
+
+  <div id="map-overlay" class="overlay hidden">
+    <div class="map-panel">
+      <div class="map-top">
+        <div class="map-title"><small>VIKASPUR · 10,000 m × 10,000 m</small>नक्शा</div>
+        <button class="x-btn" data-close="map-overlay" aria-label="Close map">✕</button>
+      </div>
+      <canvas id="bigmap"></canvas>
+      <div class="map-legend">
+        <span><i style="background:#ffd166"></i>तुम</span>
+        <span><i style="background:#ff9933"></i>मिशन</span>
+        <span><i style="background:#58b7e8"></i>गैराज</span>
+        <span><i style="background:#f5b83d"></i>लैंडमार्क</span>
+        <span><i style="background:#8fb7b0"></i>सड़कें</span>
+      </div>
+      <div class="map-ctrls">
+        <button id="map-in" aria-label="Zoom in">+</button>
+        <button id="map-out" aria-label="Zoom out">−</button>
+        <button id="map-center" aria-label="Center on player" style="font-size:15px">◎</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="garage-panel" class="overlay hidden">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h3><small>SARDAR MOTORS · 24H</small>सरदार मोटर्स</h3>
+        <button class="x-btn" data-close="garage-panel" aria-label="Close garage">✕</button>
+      </div>
+      <div class="garage-stat"><span>जेब में नकद</span><span id="garage-cash">₹ 2,500</span></div>
+      <div class="garage-stat"><span>सेहत</span><span id="garage-health">100%</span></div>
+      <div class="garage-stat"><span>चालू गाड़ी</span><span id="garage-vehicle">पैदल</span></div>
+      <div class="sheet-note hi" style="margin-top:10px">सरदार जी का अड्डा — यहाँ सेव करो, सेहत ठीक कराओ और गाड़ियाँ वापस अपनी जगह पर लाओ।</div>
+      <div class="section-label">Garage Fleet · गैराज की गाड़ियाँ</div>
+      <div id="garage-vehicles" class="garage-vehicles"></div>
+      <div class="menu-list">
+        <button class="menu-btn primary hi" id="gar-save">गेम सेव करो <small>SAVE</small></button>
+        <button class="menu-btn hi" id="gar-heal">सेहत ठीक कराओ — ₹200 <small>HEAL</small></button>
+        <button class="menu-btn hi" id="gar-reset">गाड़ियाँ अपनी जगह लाओ <small>RESET VEHICLES</small></button>
+        <button class="menu-btn hi" id="gar-close">बाहर निकलो <small>CLOSE</small></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="confirm-overlay" class="overlay hidden">
+    <div class="sheet" style="max-width:380px">
+      <div class="sheet-head"><h3><small id="confirm-kicker">CONFIRM</small><span id="confirm-title">पक्का?</span></h3></div>
+      <div class="sheet-note hi" id="confirm-text"></div>
+      <div class="confirm-actions">
+        <button class="btn-secondary hi" id="confirm-cancel">रहने दो</button>
+        <button class="menu-btn primary hi" id="confirm-ok" style="justify-content:center">हाँ, करो</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./vendor/playcanvas.min.js"></script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

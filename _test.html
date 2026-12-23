@@ -1,0 +1,33 @@
+<!doctype html><html><body style="margin:0"><canvas id="c" style="width:100vw;height:100vh;display:block"></canvas>
+<script src="/vendor/playcanvas.min.js"></script>
+<script type="module">
+import { pc } from './src/pc.js';
+import { createMaterials } from './src/materials.js';
+import { MeshBuilder } from './src/meshbuilder.js';
+const canvas = document.getElementById('c');
+window.__err = null; window.addEventListener('error', e => { window.__err = String(e.error || e.message); });
+try {
+  const app = new pc.Application(canvas, {});
+  app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW); app.setCanvasResolution(pc.RESOLUTION_AUTO); app.start();
+  const gd = app.graphicsDevice; const mats = createMaterials(gd);
+  const cam = new pc.Entity('cam'); cam.addComponent('camera', { clearColor: new pc.Color(0.25,0.45,0.7), farClip: 2000 });
+  cam.setPosition(0,7,20); cam.lookAt(0,1,0); app.root.addChild(cam);
+  const light = new pc.Entity('sun'); light.addComponent('light', { type: 'directional', color: new pc.Color(1,0.95,0.85), intensity: 2 }); light.setEulerAngles(50, 20, 0); app.root.addChild(light);
+  app.scene.ambientLight = new pc.Color(0.4,0.45,0.55);
+  const defs = [
+    ['world', mats.world], ['solid', mats.solid],
+    ['dm+vc', (()=>{const m=new pc.StandardMaterial(); m.diffuse=new pc.Color(1,0.3,0.2); m.diffuseVertexColor=true; m.update(); return m;})()],
+    ['metal+vc', (()=>{const m=new pc.StandardMaterial(); m.diffuse=new pc.Color(1,0.3,0.2); m.useMetalness=true; m.metalness=0.25; m.gloss=0.6; m.diffuseVertexColor=true; m.update(); return m;})()],
+    ['metal-novc', (()=>{const m=new pc.StandardMaterial(); m.diffuse=new pc.Color(1,0.3,0.2); m.useMetalness=true; m.metalness=0.25; m.gloss=0.6; m.diffuseVertexColor=false; m.update(); return m;})()],
+    ['world-novc', (()=>{const m=new pc.StandardMaterial(); m.diffuse=new pc.Color(1,1,1); m.diffuseMap=mats.tex.plaster; m.useMetalness=true; m.metalness=0; m.gloss=0.18; m.diffuseVertexColor=false; m.update(); return m;})()],
+  ];
+  defs.forEach(([n, m], i) => {
+    const mb = new MeshBuilder(); mb.addBox(0,0,0,2.6,2.6,2.6,'#cc8844');
+    const mesh = mb.build(gd);
+    const e = new pc.Entity(n); e.addComponent('render', { meshInstances: [new pc.MeshInstance(mesh, m)] });
+    e.setPosition((i - 2.5)*3.2, 0, 0); app.root.addChild(e);
+    if (i===0) window.__geo = { attrs: mesh.vertexBuffer.format.elements.map(e=>e.name+':'+e.dataType+':'+e.components+':'+e.numComponents), colors: Array.from(mb.col.slice(0,8)), hasColors: !!mesh.vertexBuffer.format.elements.find(e=>e.name==='color') };
+  });
+  window.__ok = true;
+} catch (err) { window.__err = String(err && err.stack || err); }
+</script></body></html>

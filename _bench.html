@@ -1,0 +1,35 @@
+<!doctype html><html><body style="margin:0;background:#000"><canvas id="c" style="width:100vw;height:100vh;display:block"></canvas>
+<script src="/vendor/playcanvas.min.js"></script>
+<script type="module">
+import { pc } from './src/pc.js';
+import { createMaterials } from './src/materials.js';
+import { World } from './src/world.js';
+import { SPAWN, groundYAt } from './src/geo.js';
+const canvas = document.getElementById('c');
+window.__err = null; window.addEventListener('error', e => { window.__err = String(e.error || e.message); });
+try {
+  const app = new pc.Application(canvas, {});
+  app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW); app.setCanvasResolution(pc.RESOLUTION_AUTO); app.start();
+  const gd = app.graphicsDevice; const mats = createMaterials(gd);
+  const cam = new pc.Entity('cam'); cam.addComponent('camera', { clearColor: new pc.Color(0.52,0.72,0.9), farClip: 1200 });
+  const light = new pc.Entity('sun'); light.addComponent('light', { type: 'directional', color: new pc.Color(1,0.95,0.85), intensity: 2 }); light.setEulerAngles(50, 20, 0); app.root.addChild(light);
+  app.scene.ambientLight = new pc.Color(0.4,0.45,0.55);
+  const world = new World(app, mats);
+  const t0 = performance.now();
+  const stats = [];
+  const [gx0, gz0] = [19, 19];
+  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+    const t = performance.now();
+    world.buildChunk(gx0 + dx, gz0 + dz);
+    stats.push({ key: (gx0+dx)+','+(gz0+dz), ms: Math.round(performance.now() - t) });
+  }
+  window.__buildMs = performance.now() - t0;
+  window.__stats = stats;
+  let meshes = 0, verts = 0;
+  for (const ch of world.chunks.values()) for (const m of ch.meshes) { meshes++; verts += m.vertexBuffer ? m.vertexBuffer.numVertices : 0; }
+  window.__geo = { chunks: world.chunks.size, meshes, verts };
+  cam.setPosition(SPAWN.x, 6, SPAWN.z); cam.lookAt(SPAWN.x + 40, 2, SPAWN.z - 10); app.root.addChild(cam);
+  window.__debug = () => ({ buildMs: Math.round(window.__buildMs), stats: window.__stats, geo: window.__geo });
+  window.__ok = true;
+} catch (err) { window.__err = String(err && err.stack || err); }
+</script></body></html>
